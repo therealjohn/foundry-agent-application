@@ -34,6 +34,30 @@ param enableMonitoring bool = true
 @description('Enable hosted agent deployment')
 param enableHostedAgents bool = false
 
+@description('Enable Cognitive Services Application resource')
+param enableApplication bool = false
+
+@description('Name of the application')
+param applicationName string = ''
+
+@description('Display name of the application')
+param applicationDisplayName string = ''
+
+@description('Agent name for the application agents array')
+param agentName string = ''
+
+@description('Enable Bot Service (requires enableApplication)')
+param enableBotService bool = false
+
+@description('Name of the Bot Service')
+param botName string = ''
+
+@description('Display name of the bot')
+param botDisplayName string = ''
+
+@description('SKU of the Bot Service')
+param botServiceSku string = 'F0'
+
 // Load abbreviations
 var abbrs = loadJsonContent('../../abbreviations.json')
 
@@ -275,6 +299,35 @@ module azureAiSearch '../search/azure_ai_search.bicep' = if (hasSearchConnection
 }
 
 
+// Cognitive Services Application module - deploy if enableApplication is true
+module cognitiveApplication './application.bicep' = if (enableApplication && !empty(applicationName)) {
+  name: 'cognitive-application'
+  params: {
+    aiServicesAccountName: aiAccount.name
+    aiProjectName: aiAccount::project.name
+    applicationName: applicationName
+    displayName: !empty(applicationDisplayName) ? applicationDisplayName : applicationName
+    agents: !empty(agentName) ? [
+      {
+        agentId: '$azureml://tenants/${tenant().tenantId}/subscriptions/${subscription().subscriptionId}/resourceGroups/${resourceGroup().name}/accounts/${aiAccount.name}/projects/${aiAccount::project.name}/${agentName}'
+        agentName: agentName
+      }
+    ] : []
+  }
+}
+
+// Bot Service module - deploy if enableBotService is true (requires enableApplication)
+module botService '../host/botservice.bicep' = if (enableBotService && enableApplication && !empty(applicationName)) {
+  name: 'bot-service'
+  params: {
+    botName: !empty(botName) ? botName : '${applicationName}-bot'
+    displayName: !empty(botDisplayName) ? botDisplayName : '${applicationName} Bot'
+    msaAppId: cognitiveApplication!.outputs.agentIdentityBlueprintId
+    endpoint: 'https://${aiAccount.name}.services.ai.azure.com/api/projects/${aiAccount::project.name}/applications/${applicationName}/protocols/activityprotocol?api-version=2025-05-15-preview'
+    botServiceSku: botServiceSku
+  }
+}
+
 // Outputs
 output AZURE_AI_PROJECT_ENDPOINT string = aiAccount::project.properties.endpoints['AI Foundry API']
 output AZURE_OPENAI_ENDPOINT string = aiAccount.properties.endpoints['OpenAI Language Model Instance API']
@@ -286,6 +339,11 @@ output aiServicesProjectName string = aiAccount::project.name
 output aiServicesPrincipalId string = aiAccount.identity.principalId
 output projectName string = aiAccount::project.name
 output APPLICATIONINSIGHTS_CONNECTION_STRING string = applicationInsights.outputs.connectionString
+
+// Application outputs
+output applicationName string = enableApplication && !empty(applicationName) ? cognitiveApplication!.outputs.applicationName : ''
+output applicationBaseUrl string = enableApplication && !empty(applicationName) ? cognitiveApplication!.outputs.baseUrl : ''
+output agentIdentityBlueprintId string = enableApplication && !empty(applicationName) ? cognitiveApplication!.outputs.agentIdentityBlueprintId : ''
 
 // Grouped dependent resources outputs
 output dependentResources object = {

@@ -84,6 +84,18 @@ param enableHostedAgents bool
 @description('Enable monitoring for the AI project')
 param enableMonitoring bool = true
 
+@description('Enable Cognitive Services Application resource')
+param enableApplication bool = false
+
+@description('Name of the Cognitive Services Application')
+param applicationName string = ''
+
+@description('Agent name for the Application agents array')
+param agentName string = ''
+
+@description('Enable Bot Service (requires enableApplication)')
+param enableBotService bool = false
+
 // Tags that should be applied to all resources.
 // 
 // Note that 'azd-service-name' tags should be applied separately to service host resources.
@@ -126,6 +138,10 @@ module aiProject 'core/ai/ai-project.bicep' = {
     additionalDependentResources: dependentResources
     enableMonitoring: enableMonitoring
     enableHostedAgents: enableHostedAgents
+    enableApplication: enableApplication
+    applicationName: applicationName
+    agentName: agentName
+    enableBotService: enableBotService
   }
 }
 
@@ -165,4 +181,9 @@ output AZURE_AI_SEARCH_SERVICE_NAME string = aiProject.outputs.dependentResource
 // Azure Storage
 output AZURE_STORAGE_CONNECTION_NAME string = aiProject.outputs.dependentResources.storage.connectionName
 output AZURE_STORAGE_ACCOUNT_NAME string = aiProject.outputs.dependentResources.storage.accountName
+
+// Application
+output APPLICATION_NAME string = aiProject.outputs.applicationName
+output APPLICATION_BASE_URL string = aiProject.outputs.applicationBaseUrl
+output AGENT_IDENTITY_BLUEPRINT_ID string = aiProject.outputs.agentIdentityBlueprintId
 

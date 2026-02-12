@@ -40,6 +40,18 @@
       },
       "enableHostedAgents": {
         "value": "${ENABLE_HOSTED_AGENTS=false}"
+      },
+      "enableApplication": {
+        "value": "${ENABLE_APPLICATION=false}"
+      },
+      "applicationName": {
+        "value": "${APPLICATION_NAME}"
+      },
+      "agentName": {
+        "value": "${AGENT_NAME}"
+      },
+      "enableBotService": {
+        "value": "${ENABLE_BOT_SERVICE=false}"
       }
     }
 }
